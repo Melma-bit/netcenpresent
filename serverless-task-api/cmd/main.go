@@ -19,6 +19,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 
+	"github.com/aws/aws-sdk-go-v2/aws"
 	"serverless-task-api/internal/handler"
 	"serverless-task-api/internal/repository"
 	"serverless-task-api/internal/service"
@@ -37,7 +38,22 @@ func main() {
 	if err != nil {
 		log.Fatalf("could not load AWS configuration: %v", err)
 	}
-	dynamoClient := dynamodb.NewFromConfig(awsConfig)
+	// 3. Create the DynamoDB client.
+	// If DYNAMODB_ENDPOINT is set, connect to a local DynamoDB instance.
+	// Otherwise, use the default AWS DynamoDB endpoint.
+	endpoint := os.Getenv("DYNAMODB_ENDPOINT")
+
+	dynamoClient := dynamodb.NewFromConfig(awsConfig, func(o *dynamodb.Options) {
+		if endpoint != "" {
+			o.BaseEndpoint = aws.String(endpoint)
+		}
+	})
+
+	if endpoint != "" {
+		log.Printf("Using custom DynamoDB endpoint: %s", endpoint)
+	} else {
+		log.Printf("Using AWS DynamoDB endpoint in region: %s", awsConfig.Region)
+	}
 
 	// 3. Connect the layers, from the bottom up:
 	//    Repository (DynamoDB) -> Service (rules) -> Handler (HTTP)

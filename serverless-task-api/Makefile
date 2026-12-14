@@ -6,13 +6,15 @@
 
 .PHONY: build-TaskFunction test fmt clean
 
+GOARCH ?= arm64
+
 # Compile the Go code into a Linux executable named "bootstrap".
 #   GOOS=linux GOARCH=arm64  -> build for Linux on ARM (Graviton); works from Windows/macOS too
 #   CGO_ENABLED=0            -> pure Go, no C libraries needed on Lambda
 #   -tags lambda.norpc       -> leaves out old go1.x code we do not need (smaller file)
 #   -o .../bootstrap         -> the provided.al2023 runtime starts a file with exactly this name
 build-TaskFunction:
-	GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -tags lambda.norpc -o $(ARTIFACTS_DIR)/bootstrap ./cmd
+	GOOS=linux GOARCH=$(GOARCH) CGO_ENABLED=0 go build -tags lambda.norpc -o $(ARTIFACTS_DIR)/bootstrap ./cmd
 
 # Handy shortcuts for development (not used by SAM).
 test:
